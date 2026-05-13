@@ -1,0 +1,90 @@
+import { Router } from "express";
+import { db } from "@workspace/db";
+import { profiles } from "@workspace/db";
+import { eq, and } from "drizzle-orm";
+import {
+  ListProfilesQueryParams,
+  CreateProfileBody,
+  GetProfileParams,
+  UpdateProfileParams,
+  UpdateProfileBody,
+} from "@workspace/api-zod";
+
+const router = Router();
+
+router.get("/profiles/me", async (req, res) => {
+  try {
+    const userId = req.headers["x-user-id"] as string;
+    if (!userId) { res.status(401).json({ error: "Unauthorized" }); return; }
+    const [profile] = await db.select().from(profiles).where(eq(profiles.userId, userId)).limit(1);
+    if (!profile) { res.status(404).json({ error: "Profile not found" }); return; }
+    res.json(profile);
+  } catch (err) {
+    req.log.error(err);
+    res.status(500).json({ error: "Internal server error" });
+  }
+});
+
+router.get("/profiles", async (req, res) => {
+  try {
+    const query = ListProfilesQueryParams.parse(req.query);
+    let rows = await db.select().from(profiles);
+    if (query.role) rows = rows.filter(p => p.role === query.role);
+    if (query.school_id) rows = rows.filter(p => p.schoolId === query.school_id);
+    res.json(rows);
+  } catch (err) {
+    req.log.error(err);
+    res.status(500).json({ error: "Internal server error" });
+  }
+});
+
+router.post("/profiles", async (req, res) => {
+  try {
+    const body = CreateProfileBody.parse(req.body);
+    const [profile] = await db.insert(profiles).values({
+      userId: body.user_id,
+      role: body.role,
+      fullName: body.full_name,
+      email: body.email,
+      phone: body.phone ?? null,
+      avatarUrl: body.avatar_url ?? null,
+      schoolId: body.school_id,
+    }).returning();
+    res.status(201).json(profile);
+  } catch (err) {
+    req.log.error(err);
+    res.status(500).json({ error: "Internal server error" });
+  }
+});
+
+router.get("/profiles/:id", async (req, res) => {
+  try {
+    const { id } = GetProfileParams.parse(req.params);
+    const [profile] = await db.select().from(profiles).where(eq(profiles.id, id)).limit(1);
+    if (!profile) { res.status(404).json({ error: "Not found" }); return; }
+    res.json(profile);
+  } catch (err) {
+    req.log.error(err);
+    res.status(500).json({ error: "Internal server error" });
+  }
+});
+
+router.patch("/profiles/:id", async (req, res) => {
+  try {
+    const { id } = UpdateProfileParams.parse(req.params);
+    const body = UpdateProfileBody.parse(req.body);
+    const [profile] = await db.update(profiles).set({
+      fullName: body.full_name,
+      phone: body.phone,
+      avatarUrl: body.avatar_url,
+      updatedAt: new Date(),
+    }).where(eq(profiles.id, id)).returning();
+    if (!profile) { res.status(404).json({ error: "Not found" }); return; }
+    res.json(profile);
+  } catch (err) {
+    req.log.error(err);
+    res.status(500).json({ error: "Internal server error" });
+  }
+});
+
+export default router;
