@@ -12,6 +12,7 @@ import {
   CheckSquare, 
   Megaphone,
   BookOpen,
+  GraduationCap,
   Settings
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
@@ -73,11 +74,13 @@ const getRoleConfig = (role: string) => {
         links: [
           { name: 'Dashboard', path: '/admin', icon: Home },
           { name: 'Users', path: '/admin/users', icon: Users },
+          { name: 'Students', path: '/admin/students', icon: GraduationCap },
           { name: 'Classes', path: '/admin/classes', icon: BookOpen },
           { name: 'Timetable', path: '/admin/timetable', icon: Calendar },
           { name: 'Events', path: '/admin/events', icon: Calendar },
+          { name: 'Approvals', path: '/admin/approvals', icon: CheckSquare },
+          { name: 'Reports', path: '/admin/reports', icon: FileText },
           { name: 'Announcements', path: '/admin/announcements', icon: Megaphone },
-          { name: 'Settings', path: '/admin/settings', icon: Settings },
         ]
       };
     default:
