@@ -96,7 +96,12 @@ export default function Login() {
             </form>
           </CardContent>
           <CardFooter className="flex justify-center">
-            <p className="text-sm text-slate-500">Need an account? Contact your school administrator.</p>
+            <p className="text-sm text-slate-500">
+              New to Skolr?{' '}
+              <Link href="/signup" className="font-medium text-blue-600 hover:text-blue-500">
+                Create an account
+              </Link>
+            </p>
           </CardFooter>
         </Card>
       </div>

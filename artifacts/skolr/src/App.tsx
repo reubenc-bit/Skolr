@@ -8,6 +8,7 @@ import NotFound from "@/pages/not-found";
 
 import Landing from "@/pages/public/Landing";
 import Login from "@/pages/public/Login";
+import Signup from "@/pages/public/Signup";
 import ResetPassword from "@/pages/public/ResetPassword";
 
 import AdminDashboard from "@/pages/admin/AdminDashboard";
@@ -96,6 +97,7 @@ function Router() {
     <Switch>
       <Route path="/" component={RootRedirect} />
       <Route path="/login" component={Login} />
+      <Route path="/signup" component={Signup} />
       <Route path="/reset-password" component={ResetPassword} />
 
       {/* Admin */}

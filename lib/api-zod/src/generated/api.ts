@@ -573,6 +573,84 @@ export const CreateReportBody = zod.object({
 });
 
 /**
+ * @summary List all schools
+ */
+export const ListSchoolsResponseItem = zod.object({
+  id: zod.string(),
+  name: zod.string(),
+  address: zod.string().nullish(),
+  phone: zod.string().nullish(),
+  email: zod.string().nullish(),
+  logo_url: zod.string().nullish(),
+  created_at: zod.string(),
+});
+export const ListSchoolsResponse = zod.array(ListSchoolsResponseItem);
+
+/**
+ * @summary Create a school
+ */
+export const CreateSchoolBody = zod.object({
+  name: zod.string(),
+  address: zod.string().optional(),
+  phone: zod.string().optional(),
+  email: zod.string().optional(),
+  logo_url: zod.string().optional(),
+});
+
+/**
+ * @summary Get a school by ID
+ */
+export const GetSchoolParams = zod.object({
+  id: zod.coerce.string(),
+});
+
+export const GetSchoolResponse = zod.object({
+  id: zod.string(),
+  name: zod.string(),
+  address: zod.string().nullish(),
+  phone: zod.string().nullish(),
+  email: zod.string().nullish(),
+  logo_url: zod.string().nullish(),
+  created_at: zod.string(),
+});
+
+/**
+ * @summary List parent-student links
+ */
+export const ListParentStudentLinksQueryParams = zod.object({
+  parent_user_id: zod.coerce.string().optional(),
+});
+
+export const ListParentStudentLinksResponseItem = zod.object({
+  id: zod.string(),
+  parent_user_id: zod.string(),
+  student_id: zod.string(),
+  school_id: zod.string(),
+  student_name: zod.string().nullish(),
+  student_grade: zod.string().nullish(),
+  created_at: zod.string(),
+});
+export const ListParentStudentLinksResponse = zod.array(
+  ListParentStudentLinksResponseItem,
+);
+
+/**
+ * @summary Link a parent to a student
+ */
+export const CreateParentStudentLinkBody = zod.object({
+  parent_user_id: zod.string(),
+  student_id: zod.string(),
+  school_id: zod.string(),
+});
+
+/**
+ * @summary Remove a parent-student link
+ */
+export const DeleteParentStudentLinkParams = zod.object({
+  id: zod.coerce.string(),
+});
+
+/**
  * @summary Get dashboard summary stats
  */
 export const GetDashboardSummaryResponse = zod.object({

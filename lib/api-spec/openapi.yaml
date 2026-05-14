@@ -36,6 +36,10 @@ tags:
     description: Student reports
   - name: dashboard
     description: Dashboard summaries
+  - name: schools
+    description: Schools
+  - name: parent-student-links
+    description: Parent-student relationships
 
 paths:
   /healthz:
@@ -703,6 +707,108 @@ paths:
               schema:
                 $ref: "#/components/schemas/Report"
 
+  # ── SCHOOLS ───────────────────────────────────────────────────────────────
+  /schools:
+    get:
+      operationId: listSchools
+      tags: [schools]
+      summary: List all schools
+      responses:
+        "200":
+          description: List of schools
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/School"
+    post:
+      operationId: createSchool
+      tags: [schools]
+      summary: Create a school
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/SchoolInput"
+      responses:
+        "201":
+          description: School created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/School"
+
+  /schools/{id}:
+    get:
+      operationId: getSchool
+      tags: [schools]
+      summary: Get a school by ID
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string }
+      responses:
+        "200":
+          description: School
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/School"
+
+  # ── PARENT-STUDENT LINKS ───────────────────────────────────────────────────
+  /parent-student-links:
+    get:
+      operationId: listParentStudentLinks
+      tags: [parent-student-links]
+      summary: List parent-student links
+      parameters:
+        - name: parent_user_id
+          in: query
+          schema: { type: string }
+      responses:
+        "200":
+          description: List of links
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/ParentStudentLink"
+    post:
+      operationId: createParentStudentLink
+      tags: [parent-student-links]
+      summary: Link a parent to a student
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ParentStudentLinkInput"
+      responses:
+        "201":
+          description: Link created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ParentStudentLink"
+
+  /parent-student-links/{id}:
+    delete:
+      operationId: deleteParentStudentLink
+      tags: [parent-student-links]
+      summary: Remove a parent-student link
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string }
+      responses:
+        "204":
+          description: Deleted
+
   # ── DASHBOARD ─────────────────────────────────────────────────────────────
   /dashboard/summary:
     get:
@@ -1049,6 +1155,48 @@ components:
         file_url:           { type: string }
         visible_to_student: { type: boolean }
         school_id:          { type: string }
+
+    School:
+      type: object
+      required: [id, name, created_at]
+      properties:
+        id:         { type: string }
+        name:       { type: string }
+        address:    { type: ["string", "null"] }
+        phone:      { type: ["string", "null"] }
+        email:      { type: ["string", "null"] }
+        logo_url:   { type: ["string", "null"] }
+        created_at: { type: string }
+
+    SchoolInput:
+      type: object
+      required: [name]
+      properties:
+        name:     { type: string }
+        address:  { type: string }
+        phone:    { type: string }
+        email:    { type: string }
+        logo_url: { type: string }
+
+    ParentStudentLink:
+      type: object
+      required: [id, parent_user_id, student_id, school_id, created_at]
+      properties:
+        id:             { type: string }
+        parent_user_id: { type: string }
+        student_id:     { type: string }
+        school_id:      { type: string }
+        student_name:   { type: ["string", "null"] }
+        student_grade:  { type: ["string", "null"] }
+        created_at:     { type: string }
+
+    ParentStudentLinkInput:
+      type: object
+      required: [parent_user_id, student_id, school_id]
+      properties:
+        parent_user_id: { type: string }
+        student_id:     { type: string }
+        school_id:      { type: string }
 
     DashboardSummary:
       type: object

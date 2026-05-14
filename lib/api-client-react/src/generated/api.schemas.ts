@@ -319,6 +319,46 @@ export interface ReportInput {
   school_id: string;
 }
 
+export interface School {
+  id: string;
+  name: string;
+  /** @nullable */
+  address?: string | null;
+  /** @nullable */
+  phone?: string | null;
+  /** @nullable */
+  email?: string | null;
+  /** @nullable */
+  logo_url?: string | null;
+  created_at: string;
+}
+
+export interface SchoolInput {
+  name: string;
+  address?: string;
+  phone?: string;
+  email?: string;
+  logo_url?: string;
+}
+
+export interface ParentStudentLink {
+  id: string;
+  parent_user_id: string;
+  student_id: string;
+  school_id: string;
+  /** @nullable */
+  student_name?: string | null;
+  /** @nullable */
+  student_grade?: string | null;
+  created_at: string;
+}
+
+export interface ParentStudentLinkInput {
+  parent_user_id: string;
+  student_id: string;
+  school_id: string;
+}
+
 export interface DashboardSummary {
   total_students: number;
   total_teachers: number;
@@ -367,4 +407,8 @@ export type ListAnnouncementsParams = {
 
 export type ListReportsParams = {
   student_id?: string;
+};
+
+export type ListParentStudentLinksParams = {
+  parent_user_id?: string;
 };

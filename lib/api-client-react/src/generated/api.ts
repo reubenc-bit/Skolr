@@ -35,17 +35,22 @@ import type {
   ListApprovalsParams,
   ListEventsParams,
   ListMessagesParams,
+  ListParentStudentLinksParams,
   ListProfilesParams,
   ListReportsParams,
   ListStudentsParams,
   ListTimetableEntriesParams,
   Message,
   MessageInput,
+  ParentStudentLink,
+  ParentStudentLinkInput,
   Profile,
   ProfileInput,
   ProfileUpdate,
   Report,
   ReportInput,
+  School,
+  SchoolInput,
   Student,
   StudentInput,
   StudentUpdate,
@@ -2910,6 +2915,524 @@ export const useCreateReport = <
   TContext
 > => {
   return useMutation(getCreateReportMutationOptions(options));
+};
+
+/**
+ * @summary List all schools
+ */
+export const getListSchoolsUrl = () => {
+  return `/api/schools`;
+};
+
+export const listSchools = async (options?: RequestInit): Promise<School[]> => {
+  return customFetch<School[]>(getListSchoolsUrl(), {
+    ...options,
+    method: "GET",
+  });
+};
+
+export const getListSchoolsQueryKey = () => {
+  return [`/api/schools`] as const;
+};
+
+export const getListSchoolsQueryOptions = <
+  TData = Awaited<ReturnType<typeof listSchools>>,
+  TError = ErrorType<unknown>,
+>(options?: {
+  query?: UseQueryOptions<
+    Awaited<ReturnType<typeof listSchools>>,
+    TError,
+    TData
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}) => {
+  const { query: queryOptions, request: requestOptions } = options ?? {};
+
+  const queryKey = queryOptions?.queryKey ?? getListSchoolsQueryKey();
+
+  const queryFn: QueryFunction<Awaited<ReturnType<typeof listSchools>>> = ({
+    signal,
+  }) => listSchools({ signal, ...requestOptions });
+
+  return { queryKey, queryFn, ...queryOptions } as UseQueryOptions<
+    Awaited<ReturnType<typeof listSchools>>,
+    TError,
+    TData
+  > & { queryKey: QueryKey };
+};
+
+export type ListSchoolsQueryResult = NonNullable<
+  Awaited<ReturnType<typeof listSchools>>
+>;
+export type ListSchoolsQueryError = ErrorType<unknown>;
+
+/**
+ * @summary List all schools
+ */
+
+export function useListSchools<
+  TData = Awaited<ReturnType<typeof listSchools>>,
+  TError = ErrorType<unknown>,
+>(options?: {
+  query?: UseQueryOptions<
+    Awaited<ReturnType<typeof listSchools>>,
+    TError,
+    TData
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+  const queryOptions = getListSchoolsQueryOptions(options);
+
+  const query = useQuery(queryOptions) as UseQueryResult<TData, TError> & {
+    queryKey: QueryKey;
+  };
+
+  return { ...query, queryKey: queryOptions.queryKey };
+}
+
+/**
+ * @summary Create a school
+ */
+export const getCreateSchoolUrl = () => {
+  return `/api/schools`;
+};
+
+export const createSchool = async (
+  schoolInput: SchoolInput,
+  options?: RequestInit,
+): Promise<School> => {
+  return customFetch<School>(getCreateSchoolUrl(), {
+    ...options,
+    method: "POST",
+    headers: { "Content-Type": "application/json", ...options?.headers },
+    body: JSON.stringify(schoolInput),
+  });
+};
+
+export const getCreateSchoolMutationOptions = <
+  TError = ErrorType<unknown>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof createSchool>>,
+    TError,
+    { data: BodyType<SchoolInput> },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof createSchool>>,
+  TError,
+  { data: BodyType<SchoolInput> },
+  TContext
+> => {
+  const mutationKey = ["createSchool"];
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation &&
+      "mutationKey" in options.mutation &&
+      options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof createSchool>>,
+    { data: BodyType<SchoolInput> }
+  > = (props) => {
+    const { data } = props ?? {};
+
+    return createSchool(data, requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type CreateSchoolMutationResult = NonNullable<
+  Awaited<ReturnType<typeof createSchool>>
+>;
+export type CreateSchoolMutationBody = BodyType<SchoolInput>;
+export type CreateSchoolMutationError = ErrorType<unknown>;
+
+/**
+ * @summary Create a school
+ */
+export const useCreateSchool = <
+  TError = ErrorType<unknown>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof createSchool>>,
+    TError,
+    { data: BodyType<SchoolInput> },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationResult<
+  Awaited<ReturnType<typeof createSchool>>,
+  TError,
+  { data: BodyType<SchoolInput> },
+  TContext
+> => {
+  return useMutation(getCreateSchoolMutationOptions(options));
+};
+
+/**
+ * @summary Get a school by ID
+ */
+export const getGetSchoolUrl = (id: string) => {
+  return `/api/schools/${id}`;
+};
+
+export const getSchool = async (
+  id: string,
+  options?: RequestInit,
+): Promise<School> => {
+  return customFetch<School>(getGetSchoolUrl(id), {
+    ...options,
+    method: "GET",
+  });
+};
+
+export const getGetSchoolQueryKey = (id: string) => {
+  return [`/api/schools/${id}`] as const;
+};
+
+export const getGetSchoolQueryOptions = <
+  TData = Awaited<ReturnType<typeof getSchool>>,
+  TError = ErrorType<unknown>,
+>(
+  id: string,
+  options?: {
+    query?: UseQueryOptions<
+      Awaited<ReturnType<typeof getSchool>>,
+      TError,
+      TData
+    >;
+    request?: SecondParameter<typeof customFetch>;
+  },
+) => {
+  const { query: queryOptions, request: requestOptions } = options ?? {};
+
+  const queryKey = queryOptions?.queryKey ?? getGetSchoolQueryKey(id);
+
+  const queryFn: QueryFunction<Awaited<ReturnType<typeof getSchool>>> = ({
+    signal,
+  }) => getSchool(id, { signal, ...requestOptions });
+
+  return {
+    queryKey,
+    queryFn,
+    enabled: !!id,
+    ...queryOptions,
+  } as UseQueryOptions<Awaited<ReturnType<typeof getSchool>>, TError, TData> & {
+    queryKey: QueryKey;
+  };
+};
+
+export type GetSchoolQueryResult = NonNullable<
+  Awaited<ReturnType<typeof getSchool>>
+>;
+export type GetSchoolQueryError = ErrorType<unknown>;
+
+/**
+ * @summary Get a school by ID
+ */
+
+export function useGetSchool<
+  TData = Awaited<ReturnType<typeof getSchool>>,
+  TError = ErrorType<unknown>,
+>(
+  id: string,
+  options?: {
+    query?: UseQueryOptions<
+      Awaited<ReturnType<typeof getSchool>>,
+      TError,
+      TData
+    >;
+    request?: SecondParameter<typeof customFetch>;
+  },
+): UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+  const queryOptions = getGetSchoolQueryOptions(id, options);
+
+  const query = useQuery(queryOptions) as UseQueryResult<TData, TError> & {
+    queryKey: QueryKey;
+  };
+
+  return { ...query, queryKey: queryOptions.queryKey };
+}
+
+/**
+ * @summary List parent-student links
+ */
+export const getListParentStudentLinksUrl = (
+  params?: ListParentStudentLinksParams,
+) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? "null" : value.toString());
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0
+    ? `/api/parent-student-links?${stringifiedParams}`
+    : `/api/parent-student-links`;
+};
+
+export const listParentStudentLinks = async (
+  params?: ListParentStudentLinksParams,
+  options?: RequestInit,
+): Promise<ParentStudentLink[]> => {
+  return customFetch<ParentStudentLink[]>(
+    getListParentStudentLinksUrl(params),
+    {
+      ...options,
+      method: "GET",
+    },
+  );
+};
+
+export const getListParentStudentLinksQueryKey = (
+  params?: ListParentStudentLinksParams,
+) => {
+  return [`/api/parent-student-links`, ...(params ? [params] : [])] as const;
+};
+
+export const getListParentStudentLinksQueryOptions = <
+  TData = Awaited<ReturnType<typeof listParentStudentLinks>>,
+  TError = ErrorType<unknown>,
+>(
+  params?: ListParentStudentLinksParams,
+  options?: {
+    query?: UseQueryOptions<
+      Awaited<ReturnType<typeof listParentStudentLinks>>,
+      TError,
+      TData
+    >;
+    request?: SecondParameter<typeof customFetch>;
+  },
+) => {
+  const { query: queryOptions, request: requestOptions } = options ?? {};
+
+  const queryKey =
+    queryOptions?.queryKey ?? getListParentStudentLinksQueryKey(params);
+
+  const queryFn: QueryFunction<
+    Awaited<ReturnType<typeof listParentStudentLinks>>
+  > = ({ signal }) =>
+    listParentStudentLinks(params, { signal, ...requestOptions });
+
+  return { queryKey, queryFn, ...queryOptions } as UseQueryOptions<
+    Awaited<ReturnType<typeof listParentStudentLinks>>,
+    TError,
+    TData
+  > & { queryKey: QueryKey };
+};
+
+export type ListParentStudentLinksQueryResult = NonNullable<
+  Awaited<ReturnType<typeof listParentStudentLinks>>
+>;
+export type ListParentStudentLinksQueryError = ErrorType<unknown>;
+
+/**
+ * @summary List parent-student links
+ */
+
+export function useListParentStudentLinks<
+  TData = Awaited<ReturnType<typeof listParentStudentLinks>>,
+  TError = ErrorType<unknown>,
+>(
+  params?: ListParentStudentLinksParams,
+  options?: {
+    query?: UseQueryOptions<
+      Awaited<ReturnType<typeof listParentStudentLinks>>,
+      TError,
+      TData
+    >;
+    request?: SecondParameter<typeof customFetch>;
+  },
+): UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+  const queryOptions = getListParentStudentLinksQueryOptions(params, options);
+
+  const query = useQuery(queryOptions) as UseQueryResult<TData, TError> & {
+    queryKey: QueryKey;
+  };
+
+  return { ...query, queryKey: queryOptions.queryKey };
+}
+
+/**
+ * @summary Link a parent to a student
+ */
+export const getCreateParentStudentLinkUrl = () => {
+  return `/api/parent-student-links`;
+};
+
+export const createParentStudentLink = async (
+  parentStudentLinkInput: ParentStudentLinkInput,
+  options?: RequestInit,
+): Promise<ParentStudentLink> => {
+  return customFetch<ParentStudentLink>(getCreateParentStudentLinkUrl(), {
+    ...options,
+    method: "POST",
+    headers: { "Content-Type": "application/json", ...options?.headers },
+    body: JSON.stringify(parentStudentLinkInput),
+  });
+};
+
+export const getCreateParentStudentLinkMutationOptions = <
+  TError = ErrorType<unknown>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof createParentStudentLink>>,
+    TError,
+    { data: BodyType<ParentStudentLinkInput> },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof createParentStudentLink>>,
+  TError,
+  { data: BodyType<ParentStudentLinkInput> },
+  TContext
+> => {
+  const mutationKey = ["createParentStudentLink"];
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation &&
+      "mutationKey" in options.mutation &&
+      options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof createParentStudentLink>>,
+    { data: BodyType<ParentStudentLinkInput> }
+  > = (props) => {
+    const { data } = props ?? {};
+
+    return createParentStudentLink(data, requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type CreateParentStudentLinkMutationResult = NonNullable<
+  Awaited<ReturnType<typeof createParentStudentLink>>
+>;
+export type CreateParentStudentLinkMutationBody =
+  BodyType<ParentStudentLinkInput>;
+export type CreateParentStudentLinkMutationError = ErrorType<unknown>;
+
+/**
+ * @summary Link a parent to a student
+ */
+export const useCreateParentStudentLink = <
+  TError = ErrorType<unknown>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof createParentStudentLink>>,
+    TError,
+    { data: BodyType<ParentStudentLinkInput> },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationResult<
+  Awaited<ReturnType<typeof createParentStudentLink>>,
+  TError,
+  { data: BodyType<ParentStudentLinkInput> },
+  TContext
+> => {
+  return useMutation(getCreateParentStudentLinkMutationOptions(options));
+};
+
+/**
+ * @summary Remove a parent-student link
+ */
+export const getDeleteParentStudentLinkUrl = (id: string) => {
+  return `/api/parent-student-links/${id}`;
+};
+
+export const deleteParentStudentLink = async (
+  id: string,
+  options?: RequestInit,
+): Promise<void> => {
+  return customFetch<void>(getDeleteParentStudentLinkUrl(id), {
+    ...options,
+    method: "DELETE",
+  });
+};
+
+export const getDeleteParentStudentLinkMutationOptions = <
+  TError = ErrorType<unknown>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof deleteParentStudentLink>>,
+    TError,
+    { id: string },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof deleteParentStudentLink>>,
+  TError,
+  { id: string },
+  TContext
+> => {
+  const mutationKey = ["deleteParentStudentLink"];
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation &&
+      "mutationKey" in options.mutation &&
+      options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof deleteParentStudentLink>>,
+    { id: string }
+  > = (props) => {
+    const { id } = props ?? {};
+
+    return deleteParentStudentLink(id, requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type DeleteParentStudentLinkMutationResult = NonNullable<
+  Awaited<ReturnType<typeof deleteParentStudentLink>>
+>;
+
+export type DeleteParentStudentLinkMutationError = ErrorType<unknown>;
+
+/**
+ * @summary Remove a parent-student link
+ */
+export const useDeleteParentStudentLink = <
+  TError = ErrorType<unknown>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof deleteParentStudentLink>>,
+    TError,
+    { id: string },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationResult<
+  Awaited<ReturnType<typeof deleteParentStudentLink>>,
+  TError,
+  { id: string },
+  TContext
+> => {
+  return useMutation(getDeleteParentStudentLinkMutationOptions(options));
 };
 
 /**

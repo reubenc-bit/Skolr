@@ -11,6 +11,8 @@ import messagesRouter from "./messages";
 import announcementsRouter from "./announcements";
 import reportsRouter from "./reports";
 import dashboardRouter from "./dashboard";
+import schoolsRouter from "./schools";
+import parentStudentLinksRouter from "./parentStudentLinks";
 
 const router: IRouter = Router();
 
@@ -26,5 +28,7 @@ router.use(messagesRouter);
 router.use(announcementsRouter);
 router.use(reportsRouter);
 router.use(dashboardRouter);
+router.use(schoolsRouter);
+router.use(parentStudentLinksRouter);
 
 export default router;
