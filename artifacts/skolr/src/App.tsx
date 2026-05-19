@@ -13,9 +13,11 @@ import ResetPassword from "@/pages/public/ResetPassword";
 
 import AdminDashboard from "@/pages/admin/AdminDashboard";
 import AdminUsers from "@/pages/admin/AdminUsers";
+import AdminTeachers from "@/pages/admin/AdminTeachers";
 import AdminStudents from "@/pages/admin/AdminStudents";
 import AdminClasses from "@/pages/admin/AdminClasses";
 import AdminTimetable from "@/pages/admin/AdminTimetable";
+import AdminCalendar from "@/pages/admin/AdminCalendar";
 import AdminEvents from "@/pages/admin/AdminEvents";
 import AdminApprovals from "@/pages/admin/AdminApprovals";
 import AdminReports from "@/pages/admin/AdminReports";
@@ -107,6 +109,9 @@ function Router() {
       <Route path="/admin/users">
         <AuthGuard allowedRoles={['admin']}><AdminUsers /></AuthGuard>
       </Route>
+      <Route path="/admin/teachers">
+        <AuthGuard allowedRoles={['admin']}><AdminTeachers /></AuthGuard>
+      </Route>
       <Route path="/admin/students">
         <AuthGuard allowedRoles={['admin']}><AdminStudents /></AuthGuard>
       </Route>
@@ -115,6 +120,9 @@ function Router() {
       </Route>
       <Route path="/admin/timetable">
         <AuthGuard allowedRoles={['admin']}><AdminTimetable /></AuthGuard>
+      </Route>
+      <Route path="/admin/calendar">
+        <AuthGuard allowedRoles={['admin']}><AdminCalendar /></AuthGuard>
       </Route>
       <Route path="/admin/events">
         <AuthGuard allowedRoles={['admin']}><AdminEvents /></AuthGuard>

@@ -69,6 +69,17 @@ router.get("/profiles/:id", async (req, res) => {
   }
 });
 
+router.delete("/profiles/:id", async (req, res) => {
+  try {
+    const { id } = GetProfileParams.parse(req.params);
+    await db.delete(profiles).where(eq(profiles.id, id));
+    res.status(204).send();
+  } catch (err) {
+    req.log.error(err);
+    res.status(500).json({ error: "Internal server error" });
+  }
+});
+
 router.patch("/profiles/:id", async (req, res) => {
   try {
     const { id } = UpdateProfileParams.parse(req.params);
