@@ -162,7 +162,16 @@ export default function Signup() {
         email,
         password,
       });
-      if (authError) throw authError;
+      if (authError) {
+        if (
+          authError.message.toLowerCase().includes('already registered') ||
+          authError.message.toLowerCase().includes('already exists') ||
+          authError.message.toLowerCase().includes('email already')
+        ) {
+          throw new Error('An account with this email address already exists. Please sign in instead.');
+        }
+        throw authError;
+      }
       const userId = authData.user?.id;
       if (!userId) throw new Error('No user ID returned from auth');
 
@@ -194,7 +203,10 @@ export default function Signup() {
           school_id: schoolId,
         }),
       });
-      if (!profileRes.ok) throw new Error('Failed to create profile');
+      if (!profileRes.ok) {
+        const errBody = await profileRes.json().catch(() => ({}));
+        throw new Error(errBody.error ?? 'Failed to create profile');
+      }
 
       // 4. Link children (parent only)
       if (role === 'parent' && selectedChildren.length > 0) {

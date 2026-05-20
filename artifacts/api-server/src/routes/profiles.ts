@@ -1,7 +1,7 @@
 import { Router } from "express";
 import { db } from "@workspace/db";
 import { profiles } from "@workspace/db";
-import { eq, and } from "drizzle-orm";
+import { eq } from "drizzle-orm";
 import {
   ListProfilesQueryParams,
   CreateProfileBody,
@@ -41,18 +41,54 @@ router.get("/profiles", async (req, res) => {
 router.post("/profiles", async (req, res) => {
   try {
     const body = CreateProfileBody.parse(req.body);
+
+    // Check for duplicate email
+    const [existing] = await db
+      .select({ id: profiles.id })
+      .from(profiles)
+      .where(eq(profiles.email, body.email.toLowerCase().trim()))
+      .limit(1);
+
+    if (existing) {
+      res.status(409).json({ error: "An account with this email address already exists." });
+      return;
+    }
+
+    // Check for duplicate userId
+    const [existingUser] = await db
+      .select({ id: profiles.id })
+      .from(profiles)
+      .where(eq(profiles.userId, body.user_id))
+      .limit(1);
+
+    if (existingUser) {
+      res.status(409).json({ error: "A profile for this user already exists." });
+      return;
+    }
+
     const [profile] = await db.insert(profiles).values({
       userId: body.user_id,
       role: body.role,
       fullName: body.full_name,
-      email: body.email,
+      email: body.email.toLowerCase().trim(),
       phone: body.phone ?? null,
       avatarUrl: body.avatar_url ?? null,
       schoolId: body.school_id,
     }).returning();
     res.status(201).json(profile);
-  } catch (err) {
+  } catch (err: any) {
     req.log.error(err);
+    // Catch Postgres unique constraint violations as a fallback
+    if (err?.code === "23505") {
+      if (err?.constraint?.includes("email")) {
+        res.status(409).json({ error: "An account with this email address already exists." });
+        return;
+      }
+      if (err?.constraint?.includes("user_id")) {
+        res.status(409).json({ error: "A profile for this user already exists." });
+        return;
+      }
+    }
     res.status(500).json({ error: "Internal server error" });
   }
 });

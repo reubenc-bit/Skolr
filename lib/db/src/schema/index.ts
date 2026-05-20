@@ -21,7 +21,7 @@ export const profiles = pgTable("profiles", {
   userId: text("user_id").notNull().unique(),
   role: text("role").notNull(), // parent | teacher | student | admin
   fullName: text("full_name").notNull(),
-  email: text("email").notNull(),
+  email: text("email").notNull().unique(),
   phone: text("phone"),
   avatarUrl: text("avatar_url"),
   schoolId: uuid("school_id"),

@@ -44,7 +44,13 @@ export default function AdminUsers() {
         setOpen(false);
         setForm({ full_name: '', email: '', role: 'teacher', user_id: '', phone: '' });
       },
-      onError: () => toast({ title: 'Error creating user', variant: 'destructive' }),
+      onError: (err: any) => {
+        const msg: string =
+          err?.response?.data?.error ??
+          err?.message ??
+          'Failed to create user';
+        toast({ title: 'Could not create user', description: msg, variant: 'destructive' });
+      },
     });
   };
 
