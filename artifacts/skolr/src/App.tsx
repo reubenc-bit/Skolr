@@ -84,9 +84,9 @@ const RootRedirect = () => {
 
   React.useEffect(() => {
     if (loading) return;
-    if (!user) { setLocation('/login'); return; }
+    if (!user) return;            // not logged in → show landing page
     if (!role) { setLocation('/profile-setup'); return; }
-    setLocation(`/${role}`);
+    setLocation(`/${role}`);      // logged in → go to portal
   }, [loading, user, role]);
 
   if (loading) {
