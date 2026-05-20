@@ -1,5 +1,5 @@
 import React from 'react';
-import { Switch, Route, Router as WouterRouter, useLocation } from "wouter";
+import { Switch, Route, Router as WouterRouter, useLocation, Link } from "wouter";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { Toaster } from "@/components/ui/toaster";
 import { TooltipProvider } from "@/components/ui/tooltip";
@@ -9,6 +9,7 @@ import NotFound from "@/pages/not-found";
 import Landing from "@/pages/public/Landing";
 import Login from "@/pages/public/Login";
 import Signup from "@/pages/public/Signup";
+import ProfileSetup from "@/pages/public/ProfileSetup";
 import ResetPassword from "@/pages/public/ResetPassword";
 
 import AdminDashboard from "@/pages/admin/AdminDashboard";
@@ -62,10 +63,16 @@ const AuthGuard = ({ children, allowedRoles }: { children: React.ReactNode; allo
     return null;
   }
 
+  // Logged in but no profile yet (e.g. new OAuth user)
+  if (!loading && user && !role) {
+    setLocation('/profile-setup');
+    return null;
+  }
+
   if (allowedRoles && role && !allowedRoles.includes(role)) {
     return (
       <div className="min-h-screen flex items-center justify-center text-red-500">
-        Access Denied.
+        Access Denied. <Link href="/" className="ml-2 underline text-blue-600">Go home</Link>
       </div>
     );
   }
@@ -78,9 +85,10 @@ const RootRedirect = () => {
   const [, setLocation] = useLocation();
 
   React.useEffect(() => {
-    if (!loading && user && role) {
-      setLocation(`/${role}`);
-    }
+    if (loading) return;
+    if (!user) { setLocation('/login'); return; }
+    if (!role) { setLocation('/profile-setup'); return; }
+    setLocation(`/${role}`);
   }, [loading, user, role]);
 
   if (loading) {
@@ -100,6 +108,7 @@ function Router() {
       <Route path="/" component={RootRedirect} />
       <Route path="/login" component={Login} />
       <Route path="/signup" component={Signup} />
+      <Route path="/profile-setup" component={ProfileSetup} />
       <Route path="/reset-password" component={ResetPassword} />
 
       {/* Admin */}
