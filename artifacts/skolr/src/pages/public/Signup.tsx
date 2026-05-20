@@ -171,7 +171,10 @@ export default function Signup() {
         ));
       }
 
-      toast({ title: 'Account created!', description: 'Welcome to Skolr. You can now sign in.' });
+      toast({
+        title: 'Account created!',
+        description: 'Check your inbox for a confirmation email, then sign in.',
+      });
       setLocation('/login');
     } catch (err: any) {
       toast({ title: 'Sign up failed', description: err.message, variant: 'destructive' });

@@ -37,9 +37,15 @@ export default function Login() {
       }
       setLocation('/');
     } catch (error: any) {
+      const msg: string = error.message ?? '';
+      const description = msg.toLowerCase().includes('email not confirmed')
+        ? 'Please check your inbox and confirm your email address first, then try again.'
+        : msg.toLowerCase().includes('invalid login')
+          ? 'Email or password is incorrect. Please try again.'
+          : msg || 'Please check your credentials and try again.';
       toast({
         title: "Login failed",
-        description: error.message || "Please check your credentials and try again.",
+        description,
         variant: "destructive"
       });
     } finally {
