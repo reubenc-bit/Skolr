@@ -157,11 +157,12 @@ export default function Signup() {
   const handleSubmit = async () => {
     setSubmitting(true);
     try {
-      // 1. Create Supabase auth account
+      // ── Step 1: Create Supabase auth account ──────────────────────────────
       const { data: authData, error: authError } = await supabase.auth.signUp({
         email,
         password,
       });
+
       if (authError) {
         const msg = authError.message.toLowerCase();
         if (msg.includes('already registered') || msg.includes('already exists') || msg.includes('email already')) {
@@ -170,45 +171,76 @@ export default function Signup() {
         if (msg.includes('rate limit') || msg.includes('too many') || msg.includes('email rate')) {
           throw new Error('Too many sign-up attempts. Please wait a few minutes and try again.');
         }
-        throw authError;
+        throw new Error(`Account creation failed: ${authError.message}`);
       }
-      const userId = authData.user?.id;
-      if (!userId) throw new Error('No user ID returned from auth');
 
-      // 2. Create school (admin creating new) or use selected
-      let schoolId = selectedSchool?.id ?? null;
+      // Supabase returns identities=[] (no error) when email is already registered
+      // but unconfirmed — treat this as "already exists"
+      if (!authData.user?.id) {
+        throw new Error('Account creation failed. Please try again.');
+      }
+      if ((authData.user.identities ?? []).length === 0) {
+        throw new Error('An account with this email address already exists. Please check your inbox for a confirmation link, or sign in.');
+      }
+
+      const userId = authData.user.id;
+
+      // ── Step 2: Create or resolve school ──────────────────────────────────
+      let schoolId: string | null = selectedSchool?.id ?? null;
+
       if (role === 'admin' && schoolMode === 'create') {
         const schoolRes = await fetch('/api/schools', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json', 'x-user-id': userId },
-          body: JSON.stringify({ name: newSchoolName, address: newSchoolAddress || undefined }),
+          body: JSON.stringify({
+            name: newSchoolName.trim(),
+            address: newSchoolAddress.trim() || undefined,
+          }),
         });
-        if (!schoolRes.ok) throw new Error('Failed to create school');
+        if (!schoolRes.ok) {
+          const errBody = await schoolRes.json().catch(() => ({}));
+          throw new Error(`Could not create school: ${errBody.error ?? schoolRes.status}`);
+        }
         const school = await schoolRes.json();
-        schoolId = school.id;
+        schoolId = school.id as string;
+        if (!schoolId) throw new Error('School was created but returned no ID — please contact support.');
       }
 
-      if (!schoolId) throw new Error('No school selected');
+      if (!schoolId) {
+        throw new Error('No school selected. Please choose or create a school before continuing.');
+      }
 
-      // 3. Create profile
+      // ── Step 3: Create profile ─────────────────────────────────────────────
       const profileRes = await fetch('/api/profiles', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json', 'x-user-id': userId },
         body: JSON.stringify({
           user_id: userId,
           role,
-          full_name: fullName,
-          email,
-          phone: phone || undefined,
+          full_name: fullName.trim(),
+          email: email.trim().toLowerCase(),
+          phone: phone.trim() || undefined,
           school_id: schoolId,
         }),
       });
+
       if (!profileRes.ok) {
         const errBody = await profileRes.json().catch(() => ({}));
-        throw new Error(errBody.error ?? 'Failed to create profile');
+        const msg = errBody.error ?? `Profile setup failed (${profileRes.status})`;
+        // If the profile already exists, the auth account was still created —
+        // direct the user to log in instead of treating it as a full failure.
+        if (profileRes.status === 409) {
+          toast({
+            title: 'Account already set up',
+            description: 'Your login was created — please sign in with your email and password.',
+          });
+          setLocation('/login');
+          return;
+        }
+        throw new Error(msg);
       }
 
-      // 4. Link children (parent only)
+      // ── Step 4: Link children (parent only) ───────────────────────────────
       if (role === 'parent' && selectedChildren.length > 0) {
         await Promise.all(selectedChildren.map(child =>
           fetch('/api/parent-student-links', {
