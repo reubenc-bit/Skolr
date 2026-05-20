@@ -8,7 +8,7 @@ import { Label } from '@/components/ui/label';
 import { useToast } from '@/hooks/use-toast';
 import {
   Palette, Upload, Check, Loader2, Eye, RotateCcw,
-  Building2, Home, Users, BookOpen, Calendar, FileText,
+  Building2, Home, Users, BookOpen, Calendar, FileText, X,
 } from 'lucide-react';
 
 const PRESET_COLORS = [
@@ -33,23 +33,44 @@ function hexToRgba(hex: string, alpha: number) {
   return `rgba(${r}, ${g}, ${b}, ${alpha})`;
 }
 
+/** Resize + compress image to max 256×256 px, returned as PNG data URL */
+function compressImage(file: File): Promise<string> {
+  return new Promise((resolve, reject) => {
+    const img = new Image();
+    const objectUrl = URL.createObjectURL(file);
+    img.onload = () => {
+      const MAX = 256;
+      const ratio = Math.min(MAX / img.width, MAX / img.height, 1);
+      const canvas = document.createElement('canvas');
+      canvas.width = Math.round(img.width * ratio);
+      canvas.height = Math.round(img.height * ratio);
+      const ctx = canvas.getContext('2d');
+      if (!ctx) { reject(new Error('Canvas unavailable')); return; }
+      ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+      URL.revokeObjectURL(objectUrl);
+      resolve(canvas.toDataURL('image/png'));
+    };
+    img.onerror = () => { URL.revokeObjectURL(objectUrl); reject(new Error('Could not read image')); };
+    img.src = objectUrl;
+  });
+}
+
 function SidebarPreview({ color, logoUrl, schoolName }: { color: string; logoUrl: string; schoolName: string }) {
   const previewLinks = [
     { name: 'Dashboard', Icon: Home },
-    { name: 'Users', Icon: Users },
-    { name: 'Classes', Icon: BookOpen },
-    { name: 'Calendar', Icon: Calendar },
-    { name: 'Reports', Icon: FileText },
+    { name: 'Users',     Icon: Users },
+    { name: 'Classes',   Icon: BookOpen },
+    { name: 'Calendar',  Icon: Calendar },
+    { name: 'Reports',   Icon: FileText },
   ];
   return (
     <div className="flex h-72 w-52 rounded-xl overflow-hidden shadow-lg border border-gray-200">
       <div className="w-full bg-white flex flex-col">
-        {/* Header */}
-        <div className="h-12 flex items-center px-3 border-b border-gray-100 gap-2" style={{ color }}>
+        <div className="h-12 flex items-center px-3 border-b border-gray-100 gap-2">
           {logoUrl ? (
-            <img src={logoUrl} alt="Logo" className="h-7 w-7 object-contain rounded" />
+            <img src={logoUrl} alt="Logo" className="h-7 w-7 object-contain rounded flex-shrink-0" />
           ) : (
-            <div className="w-7 h-7 rounded flex items-center justify-center text-white text-xs font-bold" style={{ backgroundColor: color }}>
+            <div className="w-7 h-7 rounded flex items-center justify-center text-white text-xs font-bold flex-shrink-0" style={{ backgroundColor: color }}>
               {schoolName?.[0]?.toUpperCase() ?? 'S'}
             </div>
           )}
@@ -57,7 +78,6 @@ function SidebarPreview({ color, logoUrl, schoolName }: { color: string; logoUrl
             {schoolName || 'Your School'}
           </span>
         </div>
-        {/* Nav */}
         <nav className="flex-1 py-2 px-2 space-y-0.5">
           {previewLinks.map((link, i) => {
             const active = i === 0;
@@ -65,10 +85,7 @@ function SidebarPreview({ color, logoUrl, schoolName }: { color: string; logoUrl
               <div
                 key={link.name}
                 className="flex items-center gap-2 px-2 py-1.5 rounded text-xs font-medium"
-                style={active
-                  ? { backgroundColor: hexToRgba(color, 0.12), color }
-                  : { color: '#4B5563' }
-                }
+                style={active ? { backgroundColor: hexToRgba(color, 0.12), color } : { color: '#4B5563' }}
               >
                 <link.Icon className="h-3.5 w-3.5 flex-shrink-0" />
                 {link.name}
@@ -76,7 +93,6 @@ function SidebarPreview({ color, logoUrl, schoolName }: { color: string; logoUrl
             );
           })}
         </nav>
-        {/* Footer */}
         <div className="p-2 border-t border-gray-100">
           <div className="flex items-center gap-2">
             <div className="w-6 h-6 rounded-full flex items-center justify-center text-white text-xs font-bold" style={{ backgroundColor: color }}>
@@ -100,9 +116,10 @@ export default function AdminBranding() {
 
   const [primaryColor, setPrimaryColor] = useState(school?.primaryColor ?? '#2563EB');
   const [logoUrl, setLogoUrl] = useState(school?.logoUrl ?? '');
+  const [logoUrlInput, setLogoUrlInput] = useState('');
   const [schoolName, setSchoolName] = useState(school?.name ?? '');
   const [logoTab, setLogoTab] = useState<'upload' | 'url'>('upload');
-  const [logoFile, setLogoFile] = useState<File | null>(null);
+  const [logoFileName, setLogoFileName] = useState('');
   const [logoPreview, setLogoPreview] = useState(school?.logoUrl ?? '');
   const [saving, setSaving] = useState(false);
   const [uploadingLogo, setUploadingLogo] = useState(false);
@@ -116,32 +133,45 @@ export default function AdminBranding() {
     }
   }, [school]);
 
-  const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+  const openFilePicker = () => fileInputRef.current?.click();
+
+  const handleFileChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (!file) return;
-    if (file.size > 2 * 1024 * 1024) {
-      toast({ title: 'File too large', description: 'Please use an image under 2 MB.', variant: 'destructive' });
+    if (file.size > 5 * 1024 * 1024) {
+      toast({ title: 'File too large', description: 'Please use an image under 5 MB.', variant: 'destructive' });
       return;
     }
     setUploadingLogo(true);
-    setLogoFile(file);
-    const reader = new FileReader();
-    reader.onload = (ev) => {
-      const result = ev.target?.result as string;
-      setLogoPreview(result);
-      setLogoUrl(result);
+    try {
+      const compressed = await compressImage(file);
+      setLogoPreview(compressed);
+      setLogoUrl(compressed);
+      setLogoFileName(file.name);
+    } catch {
+      toast({ title: 'Could not read image', description: 'Please try a different file.', variant: 'destructive' });
+    } finally {
       setUploadingLogo(false);
-    };
-    reader.readAsDataURL(file);
+      // Reset input so same file can be re-selected
+      if (fileInputRef.current) fileInputRef.current.value = '';
+    }
   };
 
   const handleSave = async () => {
-    if (!user || !schoolId) return;
+    if (!user) {
+      toast({ title: 'Not signed in', description: 'Please refresh and try again.', variant: 'destructive' });
+      return;
+    }
+    if (!schoolId) {
+      toast({ title: 'No school found', description: 'Your account is not linked to a school.', variant: 'destructive' });
+      return;
+    }
     setSaving(true);
     try {
+      const effectiveLogoUrl = logoTab === 'url' ? logoUrlInput : logoUrl;
       const body: Record<string, string> = {
         primary_color: primaryColor,
-        logo_url: logoUrl,
+        logo_url: effectiveLogoUrl,
       };
       if (schoolName.trim()) body.name = schoolName.trim();
 
@@ -150,9 +180,14 @@ export default function AdminBranding() {
         headers: { 'Content-Type': 'application/json', 'x-user-id': user.id },
         body: JSON.stringify(body),
       });
-      if (!res.ok) throw new Error('Failed to save branding');
+
+      if (!res.ok) {
+        const errText = await res.text();
+        throw new Error(`Server error ${res.status}: ${errText}`);
+      }
+
       await refreshSchool();
-      toast({ title: 'Branding saved!', description: 'All users on your school will see the updated colors and logo.' });
+      toast({ title: 'Branding saved!', description: 'All users at your school will see the updated colours and logo.' });
     } catch (err: any) {
       toast({ title: 'Save failed', description: err.message, variant: 'destructive' });
     } finally {
@@ -164,7 +199,15 @@ export default function AdminBranding() {
     setPrimaryColor('#2563EB');
     setLogoUrl('');
     setLogoPreview('');
-    setLogoFile(null);
+    setLogoFileName('');
+    setLogoUrlInput('');
+  };
+
+  const clearLogo = () => {
+    setLogoUrl('');
+    setLogoPreview('');
+    setLogoFileName('');
+    setLogoUrlInput('');
   };
 
   return (
@@ -175,13 +218,14 @@ export default function AdminBranding() {
             <Palette className="h-6 w-6 text-blue-600" /> School Branding
           </h1>
           <p className="text-gray-500 mt-1">
-            Customise your school's colors and logo — all users at your school will see these changes.
+            Customise your school's colours and logo — all users at your school will see these changes.
           </p>
         </div>
 
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
           {/* Left: settings */}
           <div className="lg:col-span-2 space-y-5">
+
             {/* School name */}
             <Card>
               <CardHeader className="pb-3">
@@ -198,11 +242,11 @@ export default function AdminBranding() {
               </CardContent>
             </Card>
 
-            {/* Primary color */}
+            {/* Primary colour */}
             <Card>
               <CardHeader className="pb-3">
                 <CardTitle className="text-base flex items-center gap-2">
-                  <Palette className="h-4 w-4 text-blue-500" /> Brand Color
+                  <Palette className="h-4 w-4 text-blue-500" /> Brand Colour
                 </CardTitle>
                 <CardDescription>Used for the sidebar accent, active nav items, and user avatars.</CardDescription>
               </CardHeader>
@@ -227,15 +271,13 @@ export default function AdminBranding() {
                   ))}
                 </div>
                 <div className="flex items-center gap-3">
-                  <div className="relative">
-                    <input
-                      type="color"
-                      value={primaryColor}
-                      onChange={e => setPrimaryColor(e.target.value)}
-                      className="h-9 w-14 rounded border border-gray-300 cursor-pointer p-0.5"
-                      title="Custom color"
-                    />
-                  </div>
+                  <input
+                    type="color"
+                    value={primaryColor}
+                    onChange={e => setPrimaryColor(e.target.value)}
+                    className="h-9 w-14 rounded border border-gray-300 cursor-pointer p-0.5"
+                    title="Custom colour"
+                  />
                   <Input
                     value={primaryColor}
                     onChange={e => {
@@ -256,66 +298,95 @@ export default function AdminBranding() {
                 <CardTitle className="text-base flex items-center gap-2">
                   <Upload className="h-4 w-4 text-blue-500" /> School Logo
                 </CardTitle>
-                <CardDescription>Shown in the sidebar header for all users. Recommended: square PNG with transparent background.</CardDescription>
+                <CardDescription>
+                  Shown in the sidebar for all users. Recommended: square PNG with transparent background.
+                </CardDescription>
               </CardHeader>
               <CardContent className="space-y-4">
+
+                {/* Tab switcher */}
                 <div className="flex gap-2">
-                  {(['upload', 'url'] as const).map(t => (
-                    <button
-                      key={t}
-                      className={`px-3 py-1.5 text-sm rounded-md border font-medium transition-colors ${logoTab === t ? 'border-blue-500 bg-blue-50 text-blue-700' : 'border-gray-200 text-gray-600 hover:border-blue-300'}`}
-                      onClick={() => setLogoTab(t)}
-                    >
-                      {t === 'upload' ? 'Upload file' : 'Paste URL'}
-                    </button>
-                  ))}
+                  <Button
+                    type="button"
+                    variant={logoTab === 'upload' ? 'default' : 'outline'}
+                    size="sm"
+                    className={logoTab === 'upload' ? 'bg-blue-600 hover:bg-blue-700' : ''}
+                    onClick={() => { setLogoTab('upload'); openFilePicker(); }}
+                  >
+                    <Upload className="h-3.5 w-3.5 mr-1.5" />
+                    Upload file
+                  </Button>
+                  <Button
+                    type="button"
+                    variant={logoTab === 'url' ? 'default' : 'outline'}
+                    size="sm"
+                    className={logoTab === 'url' ? 'bg-blue-600 hover:bg-blue-700' : ''}
+                    onClick={() => setLogoTab('url')}
+                  >
+                    Paste URL
+                  </Button>
                 </div>
 
-                {logoTab === 'upload' ? (
-                  <div>
-                    <input
-                      ref={fileInputRef}
-                      type="file"
-                      accept="image/png,image/jpeg,image/svg+xml,image/webp"
-                      className="hidden"
-                      onChange={handleFileChange}
-                    />
-                    <div
-                      className="border-2 border-dashed border-gray-300 rounded-lg p-6 text-center hover:border-blue-400 transition-colors cursor-pointer"
-                      onClick={() => fileInputRef.current?.click()}
-                    >
-                      {uploadingLogo ? (
+                {/* Hidden file input — always mounted so ref works */}
+                <input
+                  ref={fileInputRef}
+                  type="file"
+                  accept="image/png,image/jpeg,image/svg+xml,image/webp"
+                  className="hidden"
+                  onChange={handleFileChange}
+                />
+
+                {logoTab === 'upload' && (
+                  <div
+                    className="border-2 border-dashed border-gray-300 rounded-lg p-6 text-center hover:border-blue-400 transition-colors cursor-pointer"
+                    onClick={openFilePicker}
+                  >
+                    {uploadingLogo ? (
+                      <>
                         <Loader2 className="h-8 w-8 text-blue-400 animate-spin mx-auto mb-2" />
-                      ) : logoPreview && logoTab === 'upload' ? (
+                        <p className="text-sm text-gray-500">Processing image…</p>
+                      </>
+                    ) : logoPreview ? (
+                      <>
                         <img src={logoPreview} alt="Logo preview" className="h-16 w-16 object-contain mx-auto mb-2 rounded" />
-                      ) : (
+                        <p className="text-sm text-gray-600 truncate max-w-xs mx-auto">{logoFileName || 'Uploaded logo'}</p>
+                        <p className="text-xs text-blue-500 mt-1">Click to replace</p>
+                      </>
+                    ) : (
+                      <>
                         <Upload className="h-8 w-8 text-gray-400 mx-auto mb-2" />
-                      )}
-                      <p className="text-sm text-gray-600">
-                        {logoFile ? logoFile.name : 'Click to upload (PNG, JPG, SVG, WebP · max 2 MB)'}
-                      </p>
-                    </div>
-                  </div>
-                ) : (
-                  <div className="space-y-2">
-                    <Label>Image URL</Label>
-                    <Input
-                      placeholder="https://example.com/logo.png"
-                      value={logoTab === 'url' ? logoUrl : ''}
-                      onChange={e => {
-                        setLogoUrl(e.target.value);
-                        setLogoPreview(e.target.value);
-                      }}
-                    />
-                    {logoPreview && (
-                      <img src={logoPreview} alt="Logo preview" className="h-12 w-12 object-contain rounded border" onError={() => setLogoPreview('')} />
+                        <p className="text-sm font-medium text-gray-700">Click to choose a file</p>
+                        <p className="text-xs text-gray-400 mt-1">PNG, JPG, SVG or WebP · max 5 MB</p>
+                      </>
                     )}
                   </div>
                 )}
 
-                {(logoUrl || logoFile) && (
-                  <Button variant="ghost" size="sm" className="text-gray-500" onClick={() => { setLogoUrl(''); setLogoPreview(''); setLogoFile(null); }}>
-                    Remove logo
+                {logoTab === 'url' && (
+                  <div className="space-y-2">
+                    <Label>Image URL</Label>
+                    <Input
+                      placeholder="https://example.com/logo.png"
+                      value={logoUrlInput}
+                      onChange={e => {
+                        setLogoUrlInput(e.target.value);
+                        setLogoPreview(e.target.value);
+                      }}
+                    />
+                    {logoPreview && (
+                      <img
+                        src={logoPreview}
+                        alt="Logo preview"
+                        className="h-14 w-14 object-contain rounded border mt-2"
+                        onError={() => setLogoPreview('')}
+                      />
+                    )}
+                  </div>
+                )}
+
+                {(logoUrl || logoUrlInput) && (
+                  <Button variant="ghost" size="sm" className="text-gray-400 hover:text-red-500 gap-1.5" onClick={clearLogo}>
+                    <X className="h-3.5 w-3.5" /> Remove logo
                   </Button>
                 )}
               </CardContent>
@@ -323,17 +394,17 @@ export default function AdminBranding() {
           </div>
 
           {/* Right: live preview */}
-          <div className="space-y-4">
+          <div>
             <Card className="sticky top-4">
               <CardHeader className="pb-3">
                 <CardTitle className="text-base flex items-center gap-2">
                   <Eye className="h-4 w-4 text-blue-500" /> Live Preview
                 </CardTitle>
-                <CardDescription>This is how your sidebar will look.</CardDescription>
+                <CardDescription>How your sidebar will look.</CardDescription>
               </CardHeader>
               <CardContent className="flex justify-center">
                 <SidebarPreview
-                  color={primaryColor.length === 7 ? primaryColor : '#2563EB'}
+                  color={/^#[0-9A-Fa-f]{6}$/.test(primaryColor) ? primaryColor : '#2563EB'}
                   logoUrl={logoPreview}
                   schoolName={schoolName}
                 />
@@ -344,9 +415,11 @@ export default function AdminBranding() {
 
         {/* Action bar */}
         <div className="flex items-center gap-3 pt-2 border-t border-gray-200">
-          <Button onClick={handleSave} disabled={saving} className="bg-blue-600 hover:bg-blue-700">
-            {saving ? <Loader2 className="h-4 w-4 animate-spin mr-2" /> : <Check className="h-4 w-4 mr-2" />}
-            Save branding
+          <Button onClick={handleSave} disabled={saving} className="bg-blue-600 hover:bg-blue-700 min-w-[140px]">
+            {saving
+              ? <><Loader2 className="h-4 w-4 animate-spin mr-2" /> Saving…</>
+              : <><Check className="h-4 w-4 mr-2" /> Save branding</>
+            }
           </Button>
           <Button variant="outline" onClick={handleReset} className="gap-2">
             <RotateCcw className="h-4 w-4" /> Reset to defaults
