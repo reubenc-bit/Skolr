@@ -163,12 +163,12 @@ export default function Signup() {
         password,
       });
       if (authError) {
-        if (
-          authError.message.toLowerCase().includes('already registered') ||
-          authError.message.toLowerCase().includes('already exists') ||
-          authError.message.toLowerCase().includes('email already')
-        ) {
+        const msg = authError.message.toLowerCase();
+        if (msg.includes('already registered') || msg.includes('already exists') || msg.includes('email already')) {
           throw new Error('An account with this email address already exists. Please sign in instead.');
+        }
+        if (msg.includes('rate limit') || msg.includes('too many') || msg.includes('email rate')) {
+          throw new Error('Too many sign-up attempts. Please wait a few minutes and try again.');
         }
         throw authError;
       }
