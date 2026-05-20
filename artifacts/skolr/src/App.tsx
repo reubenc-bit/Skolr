@@ -13,6 +13,7 @@ import ProfileSetup from "@/pages/public/ProfileSetup";
 import ResetPassword from "@/pages/public/ResetPassword";
 
 import AdminDashboard from "@/pages/admin/AdminDashboard";
+import AdminBranding from "@/pages/admin/AdminBranding";
 import AdminUsers from "@/pages/admin/AdminUsers";
 import AdminTeachers from "@/pages/admin/AdminTeachers";
 import AdminStudents from "@/pages/admin/AdminStudents";
@@ -47,6 +48,12 @@ const AuthGuard = ({ children, allowedRoles }: { children: React.ReactNode; allo
   const { user, loading, role } = useAuth();
   const [, setLocation] = useLocation();
 
+  React.useEffect(() => {
+    if (loading) return;
+    if (!user) { setLocation('/login'); return; }
+    if (!role) { setLocation('/profile-setup'); return; }
+  }, [loading, user, role]);
+
   if (loading) {
     return (
       <div className="min-h-screen flex items-center justify-center bg-slate-50">
@@ -58,18 +65,9 @@ const AuthGuard = ({ children, allowedRoles }: { children: React.ReactNode; allo
     );
   }
 
-  if (!user) {
-    setLocation('/login');
-    return null;
-  }
+  if (!user || !role) return null;
 
-  // Logged in but no profile yet (e.g. new OAuth user)
-  if (!loading && user && !role) {
-    setLocation('/profile-setup');
-    return null;
-  }
-
-  if (allowedRoles && role && !allowedRoles.includes(role)) {
+  if (allowedRoles && !allowedRoles.includes(role)) {
     return (
       <div className="min-h-screen flex items-center justify-center text-red-500">
         Access Denied. <Link href="/" className="ml-2 underline text-blue-600">Go home</Link>
@@ -141,6 +139,9 @@ function Router() {
       </Route>
       <Route path="/admin/reports">
         <AuthGuard allowedRoles={['admin']}><AdminReports /></AuthGuard>
+      </Route>
+      <Route path="/admin/branding">
+        <AuthGuard allowedRoles={['admin']}><AdminBranding /></AuthGuard>
       </Route>
       <Route path="/admin/announcements">
         <AuthGuard allowedRoles={['admin']}><AdminAnnouncements /></AuthGuard>

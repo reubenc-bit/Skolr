@@ -15,6 +15,7 @@ import {
   GraduationCap,
   UserRound,
   CalendarDays,
+  Palette,
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 
@@ -23,14 +24,19 @@ interface PortalLayoutProps {
   role: 'parent' | 'teacher' | 'student' | 'admin';
 }
 
+function hexToRgba(hex: string, alpha: number) {
+  const r = parseInt(hex.slice(1, 3), 16);
+  const g = parseInt(hex.slice(3, 5), 16);
+  const b = parseInt(hex.slice(5, 7), 16);
+  return `rgba(${r}, ${g}, ${b}, ${alpha})`;
+}
+
 const getRoleConfig = (role: string) => {
   switch (role) {
     case 'parent':
       return {
-        color: 'bg-purple-600',
-        textColor: 'text-purple-600',
-        hoverColor: 'hover:bg-purple-50 hover:text-purple-700',
-        activeColor: 'bg-purple-100 text-purple-700',
+        fallbackColor: '#9333EA',
+        hoverBg: 'hover:bg-purple-50',
         links: [
           { name: 'Dashboard', path: '/parent', icon: Home },
           { name: 'Schedule', path: '/parent/schedule', icon: Calendar },
@@ -41,10 +47,8 @@ const getRoleConfig = (role: string) => {
       };
     case 'teacher':
       return {
-        color: 'bg-emerald-600',
-        textColor: 'text-emerald-600',
-        hoverColor: 'hover:bg-emerald-50 hover:text-emerald-700',
-        activeColor: 'bg-emerald-100 text-emerald-700',
+        fallbackColor: '#059669',
+        hoverBg: 'hover:bg-emerald-50',
         links: [
           { name: 'Dashboard', path: '/teacher', icon: Home },
           { name: 'My Classes', path: '/teacher/classes', icon: Users },
@@ -55,10 +59,8 @@ const getRoleConfig = (role: string) => {
       };
     case 'student':
       return {
-        color: 'bg-orange-500',
-        textColor: 'text-orange-500',
-        hoverColor: 'hover:bg-orange-50 hover:text-orange-600',
-        activeColor: 'bg-orange-100 text-orange-600',
+        fallbackColor: '#F97316',
+        hoverBg: 'hover:bg-orange-50',
         links: [
           { name: 'Dashboard', path: '/student', icon: Home },
           { name: 'Timetable', path: '/student/timetable', icon: Calendar },
@@ -68,63 +70,98 @@ const getRoleConfig = (role: string) => {
       };
     case 'admin':
       return {
-        color: 'bg-blue-600',
-        textColor: 'text-blue-600',
-        hoverColor: 'hover:bg-blue-50 hover:text-blue-700',
-        activeColor: 'bg-blue-100 text-blue-700',
+        fallbackColor: '#2563EB',
+        hoverBg: 'hover:bg-blue-50',
         links: [
-          { name: 'Dashboard',     path: '/admin',               icon: Home },
-          { name: 'Users',         path: '/admin/users',         icon: Users },
-          { name: 'Teachers',      path: '/admin/teachers',      icon: UserRound },
-          { name: 'Students',      path: '/admin/students',      icon: GraduationCap },
-          { name: 'Classes',       path: '/admin/classes',       icon: BookOpen },
-          { name: 'Timetable',     path: '/admin/timetable',     icon: Calendar },
-          { name: 'Calendar',      path: '/admin/calendar',      icon: CalendarDays },
-          { name: 'Events',        path: '/admin/events',        icon: Megaphone },
-          { name: 'Approvals',     path: '/admin/approvals',     icon: CheckSquare },
-          { name: 'Reports',       path: '/admin/reports',       icon: FileText },
-          { name: 'Announcements', path: '/admin/announcements', icon: Megaphone },
+          { name: 'Dashboard',     path: '/admin',              icon: Home },
+          { name: 'Users',         path: '/admin/users',        icon: Users },
+          { name: 'Teachers',      path: '/admin/teachers',     icon: UserRound },
+          { name: 'Students',      path: '/admin/students',     icon: GraduationCap },
+          { name: 'Classes',       path: '/admin/classes',      icon: BookOpen },
+          { name: 'Timetable',     path: '/admin/timetable',    icon: Calendar },
+          { name: 'Calendar',      path: '/admin/calendar',     icon: CalendarDays },
+          { name: 'Events',        path: '/admin/events',       icon: Megaphone },
+          { name: 'Approvals',     path: '/admin/approvals',    icon: CheckSquare },
+          { name: 'Reports',       path: '/admin/reports',      icon: FileText },
+          { name: 'Announcements', path: '/admin/announcements',icon: Megaphone },
+          { name: 'Branding',      path: '/admin/branding',     icon: Palette },
         ]
       };
     default:
-      return { color: 'bg-gray-800', textColor: 'text-gray-800', hoverColor: '', activeColor: '', links: [] };
+      return { fallbackColor: '#475569', hoverBg: 'hover:bg-gray-50', links: [] };
   }
 };
 
 export const PortalLayout: React.FC<PortalLayoutProps> = ({ children, role }) => {
   const [location, setLocation] = useLocation();
-  const { user, profile } = useAuth();
-  
+  const { user, profile, school } = useAuth();
+
   const config = getRoleConfig(role);
+  const brandColor = school?.primaryColor || config.fallbackColor;
+  const isValidHex = /^#[0-9A-Fa-f]{6}$/.test(brandColor);
+  const accentColor = isValidHex ? brandColor : config.fallbackColor;
 
   const handleLogout = async () => {
     await supabase.auth.signOut();
     setLocation('/login');
   };
 
+  const displayName = profile?.full_name || user?.email || 'User';
+  const initials = displayName.charAt(0).toUpperCase();
+
   return (
     <div className="min-h-screen flex bg-gray-50">
+      {/* Inject school brand hover styles */}
+      <style>{`
+        .skolr-nav-hover:hover {
+          background-color: ${hexToRgba(accentColor, 0.08)};
+          color: ${accentColor};
+        }
+      `}</style>
+
       {/* Sidebar */}
       <aside className="w-64 bg-white border-r border-gray-200 flex flex-col">
-        <div className={`h-16 flex items-center px-6 border-b border-gray-200 ${config.textColor}`}>
-          <span className="text-2xl font-bold tracking-tight">Skolr</span>
-          <span className="ml-2 text-sm font-medium uppercase tracking-wider opacity-70">
-            {role}
-          </span>
+        {/* Header */}
+        <div className="h-16 flex items-center px-5 border-b border-gray-200 gap-3">
+          {school?.logoUrl ? (
+            <img
+              src={school.logoUrl}
+              alt={school.name ?? 'School logo'}
+              className="h-8 w-8 object-contain rounded flex-shrink-0"
+            />
+          ) : (
+            <div
+              className="w-8 h-8 rounded-lg flex items-center justify-center text-white font-bold text-sm flex-shrink-0"
+              style={{ backgroundColor: accentColor }}
+            >
+              {(school?.name ?? 'S').charAt(0).toUpperCase()}
+            </div>
+          )}
+          <div className="min-w-0">
+            <p className="font-bold text-sm leading-tight truncate" style={{ color: accentColor }}>
+              {school?.name ?? 'Skolr'}
+            </p>
+            <p className="text-xs text-gray-400 capitalize">{role} portal</p>
+          </div>
         </div>
-        
-        <nav className="flex-1 py-4 px-3 space-y-1">
+
+        {/* Nav */}
+        <nav className="flex-1 py-4 px-3 space-y-0.5">
           {config.links.map((link) => {
             const Icon = link.icon;
             const isActive = location === link.path || location.startsWith(`${link.path}/`);
             return (
-              <Link 
-                key={link.name} 
+              <Link
+                key={link.name}
                 href={link.path}
                 className={`flex items-center px-3 py-2 text-sm font-medium rounded-md transition-colors ${
-                  isActive ? config.activeColor : `text-gray-700 ${config.hoverColor}`
+                  isActive ? '' : `text-gray-700 skolr-nav-hover`
                 }`}
-                data-testid={`link-${link.name.toLowerCase()}`}
+                style={isActive ? {
+                  backgroundColor: hexToRgba(accentColor, 0.12),
+                  color: accentColor,
+                } : {}}
+                data-testid={`link-${link.name.toLowerCase().replace(' ', '-')}`}
               >
                 <Icon className="mr-3 h-5 w-5 flex-shrink-0" />
                 {link.name}
@@ -132,24 +169,24 @@ export const PortalLayout: React.FC<PortalLayoutProps> = ({ children, role }) =>
             );
           })}
         </nav>
-        
+
+        {/* Footer */}
         <div className="p-4 border-t border-gray-200">
-          <div className="flex items-center mb-4">
-            <div className={`w-8 h-8 rounded-full flex items-center justify-center text-white font-medium ${config.color}`}>
-              {user?.email?.charAt(0).toUpperCase() || 'U'}
+          <div className="flex items-center mb-3">
+            <div
+              className="w-8 h-8 rounded-full flex items-center justify-center text-white font-medium flex-shrink-0"
+              style={{ backgroundColor: accentColor }}
+            >
+              {initials}
             </div>
             <div className="ml-3 overflow-hidden">
-              <p className="text-sm font-medium text-gray-900 truncate">
-                {user?.email}
-              </p>
-              <p className="text-xs text-gray-500 truncate">
-                {role.charAt(0).toUpperCase() + role.slice(1)}
-              </p>
+              <p className="text-sm font-medium text-gray-900 truncate">{displayName}</p>
+              <p className="text-xs text-gray-500 capitalize">{role}</p>
             </div>
           </div>
-          <Button 
-            variant="outline" 
-            className="w-full justify-start text-gray-600" 
+          <Button
+            variant="outline"
+            className="w-full justify-start text-gray-600"
             onClick={handleLogout}
             data-testid="button-logout"
           >

@@ -13,6 +13,17 @@ interface Profile {
   phone?: string | null;
 }
 
+export interface School {
+  id: string;
+  name: string;
+  address?: string | null;
+  phone?: string | null;
+  email?: string | null;
+  logoUrl?: string | null;
+  primaryColor?: string | null;
+  secondaryColor?: string | null;
+}
+
 interface AuthContextType {
   user: User | null;
   session: Session | null;
@@ -20,6 +31,8 @@ interface AuthContextType {
   role: string | null;
   profile: Profile | null;
   schoolId: string | null;
+  school: School | null;
+  refreshSchool: () => Promise<void>;
 }
 
 const AuthContext = createContext<AuthContextType>({
@@ -29,6 +42,8 @@ const AuthContext = createContext<AuthContextType>({
   role: null,
   profile: null,
   schoolId: null,
+  school: null,
+  refreshSchool: async () => {},
 });
 
 export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
@@ -36,6 +51,23 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   const [session, setSession] = useState<Session | null>(null);
   const [loading, setLoading] = useState(true);
   const [profile, setProfile] = useState<Profile | null>(null);
+  const [school, setSchool] = useState<School | null>(null);
+
+  const fetchSchool = async (schoolId: string) => {
+    try {
+      const res = await fetch(`/api/schools/${schoolId}`);
+      if (res.ok) {
+        const data = await res.json();
+        setSchool(data);
+      }
+    } catch {
+      setSchool(null);
+    }
+  };
+
+  const refreshSchool = async () => {
+    if (profile?.school_id) await fetchSchool(profile.school_id);
+  };
 
   const fetchProfile = async (u: User) => {
     try {
@@ -45,6 +77,9 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       if (res.ok) {
         const data = await res.json();
         setProfile(data);
+        if (data?.school_id) {
+          await fetchSchool(data.school_id);
+        }
       }
     } catch {
       setProfile(null);
@@ -69,6 +104,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         fetchProfile(session.user).finally(() => setLoading(false));
       } else {
         setProfile(null);
+        setSchool(null);
         setLoading(false);
       }
     });
@@ -84,6 +120,8 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       role: profile?.role ?? null,
       profile,
       schoolId: profile?.school_id ?? null,
+      school,
+      refreshSchool,
     }}>
       {children}
     </AuthContext.Provider>

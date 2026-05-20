@@ -44,4 +44,45 @@ router.get("/schools/:id", async (req, res) => {
   }
 });
 
+router.patch("/schools/:id", async (req, res) => {
+  try {
+    const userId = req.headers["x-user-id"] as string;
+    if (!userId) { res.status(401).json({ error: "Unauthorized" }); return; }
+
+    const { profiles } = await import("@workspace/db");
+    const [profile] = await db
+      .select()
+      .from(profiles)
+      .where(eq(profiles.userId, userId))
+      .limit(1);
+
+    if (!profile || profile.role !== "admin" || profile.schoolId !== req.params.id) {
+      res.status(403).json({ error: "Forbidden" });
+      return;
+    }
+
+    const { name, address, phone, email, logo_url, primary_color, secondary_color } = req.body;
+
+    const [updated] = await db
+      .update(schools)
+      .set({
+        ...(name !== undefined && { name }),
+        ...(address !== undefined && { address }),
+        ...(phone !== undefined && { phone }),
+        ...(email !== undefined && { email }),
+        ...(logo_url !== undefined && { logoUrl: logo_url }),
+        ...(primary_color !== undefined && { primaryColor: primary_color }),
+        ...(secondary_color !== undefined && { secondaryColor: secondary_color }),
+      })
+      .where(eq(schools.id, req.params.id))
+      .returning();
+
+    if (!updated) { res.status(404).json({ error: "Not found" }); return; }
+    res.json(updated);
+  } catch (err) {
+    req.log.error(err);
+    res.status(500).json({ error: "Internal server error" });
+  }
+});
+
 export default router;

@@ -10,6 +10,8 @@ export const schools = pgTable("schools", {
   phone: text("phone"),
   email: text("email"),
   logoUrl: text("logo_url"),
+  primaryColor: text("primary_color"),
+  secondaryColor: text("secondary_color"),
   createdAt: timestamp("created_at").defaultNow(),
 });
 
