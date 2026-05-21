@@ -24,7 +24,7 @@ export default function AdminUsers() {
   const { schoolId } = useAuth();
   const qc = useQueryClient();
   const { toast } = useToast();
-  const { data: profiles, isLoading } = useListProfiles();
+  const { data: profiles, isLoading } = useListProfiles(schoolId ? { school_id: schoolId } : undefined);
   const create = useCreateProfile();
   const [open, setOpen] = useState(false);
   const [search, setSearch] = useState('');

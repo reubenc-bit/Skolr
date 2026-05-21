@@ -157,6 +157,10 @@ paths:
       tags: [students]
       summary: List students
       parameters:
+        - name: school_id
+          in: query
+          schema:
+            type: string
         - name: class_id
           in: query
           schema:
@@ -237,6 +241,11 @@ paths:
       operationId: listClasses
       tags: [classes]
       summary: List classes
+      parameters:
+        - name: school_id
+          in: query
+          schema:
+            type: string
       responses:
         "200":
           description: Classes

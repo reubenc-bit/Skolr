@@ -17,8 +17,8 @@ export default function AdminStudents() {
   const { schoolId } = useAuth();
   const qc = useQueryClient();
   const { toast } = useToast();
-  const { data: students, isLoading } = useListStudents();
-  const { data: classes } = useListClasses();
+  const { data: students, isLoading } = useListStudents(schoolId ? { school_id: schoolId } : undefined);
+  const { data: classes } = useListClasses(schoolId ? { school_id: schoolId } : undefined);
   const create = useCreateStudent();
   const [open, setOpen] = useState(false);
   const [search, setSearch] = useState('');

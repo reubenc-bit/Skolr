@@ -19,7 +19,7 @@ export default function AdminClasses() {
   const { schoolId } = useAuth();
   const qc = useQueryClient();
   const { toast } = useToast();
-  const { data: classes, isLoading } = useListClasses();
+  const { data: classes, isLoading } = useListClasses(schoolId ? { school_id: schoolId } : undefined);
   const create = useCreateClass();
   const [open, setOpen] = useState(false);
   const [form, setForm] = useState({ name: '', grade_level: '', academic_year: '' });

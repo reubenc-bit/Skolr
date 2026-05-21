@@ -9,6 +9,7 @@ import {
   UpdateStudentParams,
   UpdateStudentBody,
 } from "@workspace/api-zod";
+import { inArray } from "drizzle-orm";
 
 const router = Router();
 
@@ -29,6 +30,7 @@ router.get("/students", async (req, res) => {
     }).from(students).leftJoin(profiles, eq(students.profileId, profiles.id));
 
     let result = rows;
+    if (query.school_id) result = result.filter(s => s.school_id === query.school_id);
     if (query.class_id) result = result.filter(s => s.class_id === query.class_id);
     res.json(result);
   } catch (err) {

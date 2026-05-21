@@ -9,8 +9,25 @@ import {
   UpdateProfileParams,
   UpdateProfileBody,
 } from "@workspace/api-zod";
+import type { Profile } from "@workspace/db";
 
 const router = Router();
+
+/** Convert Drizzle camelCase profile to snake_case (matching OpenAPI spec) */
+function mapProfile(p: Profile) {
+  return {
+    id: p.id,
+    user_id: p.userId,
+    role: p.role,
+    full_name: p.fullName,
+    email: p.email,
+    phone: p.phone ?? null,
+    avatar_url: p.avatarUrl ?? null,
+    school_id: p.schoolId ?? null,
+    created_at: p.createdAt?.toISOString() ?? null,
+    updated_at: p.updatedAt?.toISOString() ?? null,
+  };
+}
 
 router.get("/profiles/me", async (req, res) => {
   try {
@@ -18,7 +35,7 @@ router.get("/profiles/me", async (req, res) => {
     if (!userId) { res.status(401).json({ error: "Unauthorized" }); return; }
     const [profile] = await db.select().from(profiles).where(eq(profiles.userId, userId)).limit(1);
     if (!profile) { res.status(404).json({ error: "Profile not found" }); return; }
-    res.json(profile);
+    res.json(mapProfile(profile));
   } catch (err) {
     req.log.error(err);
     res.status(500).json({ error: "Internal server error" });
@@ -31,7 +48,7 @@ router.get("/profiles", async (req, res) => {
     let rows = await db.select().from(profiles);
     if (query.role) rows = rows.filter(p => p.role === query.role);
     if (query.school_id) rows = rows.filter(p => p.schoolId === query.school_id);
-    res.json(rows);
+    res.json(rows.map(mapProfile));
   } catch (err) {
     req.log.error(err);
     res.status(500).json({ error: "Internal server error" });
@@ -75,10 +92,9 @@ router.post("/profiles", async (req, res) => {
       avatarUrl: body.avatar_url ?? null,
       schoolId: body.school_id,
     }).returning();
-    res.status(201).json(profile);
+    res.status(201).json(mapProfile(profile));
   } catch (err: any) {
     req.log.error(err);
-    // Catch Postgres unique constraint violations as a fallback
     if (err?.code === "23505") {
       if (err?.constraint?.includes("email")) {
         res.status(409).json({ error: "An account with this email address already exists." });
@@ -98,7 +114,7 @@ router.get("/profiles/:id", async (req, res) => {
     const { id } = GetProfileParams.parse(req.params);
     const [profile] = await db.select().from(profiles).where(eq(profiles.id, id)).limit(1);
     if (!profile) { res.status(404).json({ error: "Not found" }); return; }
-    res.json(profile);
+    res.json(mapProfile(profile));
   } catch (err) {
     req.log.error(err);
     res.status(500).json({ error: "Internal server error" });
@@ -127,7 +143,7 @@ router.patch("/profiles/:id", async (req, res) => {
       updatedAt: new Date(),
     }).where(eq(profiles.id, id)).returning();
     if (!profile) { res.status(404).json({ error: "Not found" }); return; }
-    res.json(profile);
+    res.json(mapProfile(profile));
   } catch (err) {
     req.log.error(err);
     res.status(500).json({ error: "Internal server error" });

@@ -22,6 +22,7 @@ export * from "./eventUpdate";
 export * from "./healthStatus";
 export * from "./listAnnouncementsParams";
 export * from "./listApprovalsParams";
+export * from "./listClassesParams";
 export * from "./listEventsParams";
 export * from "./listMessagesParams";
 export * from "./listParentStudentLinksParams";

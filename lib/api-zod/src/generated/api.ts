@@ -109,6 +109,7 @@ export const UpdateProfileResponse = zod.object({
  * @summary List students
  */
 export const ListStudentsQueryParams = zod.object({
+  school_id: zod.coerce.string().optional(),
   class_id: zod.coerce.string().optional(),
   parent_id: zod.coerce.string().optional(),
 });
@@ -179,6 +180,10 @@ export const UpdateStudentResponse = zod.object({
 /**
  * @summary List classes
  */
+export const ListClassesQueryParams = zod.object({
+  school_id: zod.coerce.string().optional(),
+});
+
 export const ListClassesResponseItem = zod.object({
   id: zod.string(),
   name: zod.string(),

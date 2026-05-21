@@ -375,8 +375,13 @@ export type ListProfilesParams = {
 };
 
 export type ListStudentsParams = {
+  school_id?: string;
   class_id?: string;
   parent_id?: string;
+};
+
+export type ListClassesParams = {
+  school_id?: string;
 };
 
 export type ListTimetableEntriesParams = {

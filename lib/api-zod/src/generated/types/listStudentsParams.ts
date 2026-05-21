@@ -7,6 +7,7 @@
  */
 
 export type ListStudentsParams = {
+  school_id?: string;
   class_id?: string;
   parent_id?: string;
 };

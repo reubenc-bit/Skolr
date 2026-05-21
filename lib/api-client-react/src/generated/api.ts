@@ -33,6 +33,7 @@ import type {
   HealthStatus,
   ListAnnouncementsParams,
   ListApprovalsParams,
+  ListClassesParams,
   ListEventsParams,
   ListMessagesParams,
   ListParentStudentLinksParams,
@@ -897,39 +898,57 @@ export const useUpdateStudent = <
 /**
  * @summary List classes
  */
-export const getListClassesUrl = () => {
-  return `/api/classes`;
+export const getListClassesUrl = (params?: ListClassesParams) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? "null" : value.toString());
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0
+    ? `/api/classes?${stringifiedParams}`
+    : `/api/classes`;
 };
 
-export const listClasses = async (options?: RequestInit): Promise<Class[]> => {
-  return customFetch<Class[]>(getListClassesUrl(), {
+export const listClasses = async (
+  params?: ListClassesParams,
+  options?: RequestInit,
+): Promise<Class[]> => {
+  return customFetch<Class[]>(getListClassesUrl(params), {
     ...options,
     method: "GET",
   });
 };
 
-export const getListClassesQueryKey = () => {
-  return [`/api/classes`] as const;
+export const getListClassesQueryKey = (params?: ListClassesParams) => {
+  return [`/api/classes`, ...(params ? [params] : [])] as const;
 };
 
 export const getListClassesQueryOptions = <
   TData = Awaited<ReturnType<typeof listClasses>>,
   TError = ErrorType<unknown>,
->(options?: {
-  query?: UseQueryOptions<
-    Awaited<ReturnType<typeof listClasses>>,
-    TError,
-    TData
-  >;
-  request?: SecondParameter<typeof customFetch>;
-}) => {
+>(
+  params?: ListClassesParams,
+  options?: {
+    query?: UseQueryOptions<
+      Awaited<ReturnType<typeof listClasses>>,
+      TError,
+      TData
+    >;
+    request?: SecondParameter<typeof customFetch>;
+  },
+) => {
   const { query: queryOptions, request: requestOptions } = options ?? {};
 
-  const queryKey = queryOptions?.queryKey ?? getListClassesQueryKey();
+  const queryKey = queryOptions?.queryKey ?? getListClassesQueryKey(params);
 
   const queryFn: QueryFunction<Awaited<ReturnType<typeof listClasses>>> = ({
     signal,
-  }) => listClasses({ signal, ...requestOptions });
+  }) => listClasses(params, { signal, ...requestOptions });
 
   return { queryKey, queryFn, ...queryOptions } as UseQueryOptions<
     Awaited<ReturnType<typeof listClasses>>,
@@ -950,15 +969,18 @@ export type ListClassesQueryError = ErrorType<unknown>;
 export function useListClasses<
   TData = Awaited<ReturnType<typeof listClasses>>,
   TError = ErrorType<unknown>,
->(options?: {
-  query?: UseQueryOptions<
-    Awaited<ReturnType<typeof listClasses>>,
-    TError,
-    TData
-  >;
-  request?: SecondParameter<typeof customFetch>;
-}): UseQueryResult<TData, TError> & { queryKey: QueryKey } {
-  const queryOptions = getListClassesQueryOptions(options);
+>(
+  params?: ListClassesParams,
+  options?: {
+    query?: UseQueryOptions<
+      Awaited<ReturnType<typeof listClasses>>,
+      TError,
+      TData
+    >;
+    request?: SecondParameter<typeof customFetch>;
+  },
+): UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+  const queryOptions = getListClassesQueryOptions(params, options);
 
   const query = useQuery(queryOptions) as UseQueryResult<TData, TError> & {
     queryKey: QueryKey;

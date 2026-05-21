@@ -3,6 +3,7 @@ import { db } from "@workspace/db";
 import { classes } from "@workspace/db";
 import { eq } from "drizzle-orm";
 import {
+  ListClassesQueryParams,
   CreateClassBody,
   GetClassParams,
   UpdateClassParams,
@@ -11,10 +12,26 @@ import {
 
 const router = Router();
 
+/** Map Drizzle camelCase class to snake_case for API responses */
+function mapClass(c: typeof classes.$inferSelect) {
+  return {
+    id: c.id,
+    name: c.name,
+    school_id: c.schoolId,
+    grade_level: c.gradeLevel ?? null,
+    teacher_id: c.teacherId ?? null,
+    academic_year: c.academicYear ?? null,
+    created_at: c.createdAt?.toISOString() ?? null,
+    updated_at: c.updatedAt?.toISOString() ?? null,
+  };
+}
+
 router.get("/classes", async (req, res) => {
   try {
-    const rows = await db.select().from(classes);
-    res.json(rows);
+    const query = ListClassesQueryParams.parse(req.query);
+    let rows = await db.select().from(classes);
+    if (query.school_id) rows = rows.filter(c => c.schoolId === query.school_id);
+    res.json(rows.map(mapClass));
   } catch (err) {
     req.log.error(err);
     res.status(500).json({ error: "Internal server error" });
@@ -31,7 +48,7 @@ router.post("/classes", async (req, res) => {
       teacherId: body.teacher_id ?? null,
       academicYear: body.academic_year ?? null,
     }).returning();
-    res.status(201).json(cls);
+    res.status(201).json(mapClass(cls));
   } catch (err) {
     req.log.error(err);
     res.status(500).json({ error: "Internal server error" });
@@ -43,7 +60,7 @@ router.get("/classes/:id", async (req, res) => {
     const { id } = GetClassParams.parse(req.params);
     const [cls] = await db.select().from(classes).where(eq(classes.id, id)).limit(1);
     if (!cls) { res.status(404).json({ error: "Not found" }); return; }
-    res.json(cls);
+    res.json(mapClass(cls));
   } catch (err) {
     req.log.error(err);
     res.status(500).json({ error: "Internal server error" });
@@ -61,7 +78,7 @@ router.patch("/classes/:id", async (req, res) => {
       updatedAt: new Date(),
     }).where(eq(classes.id, id)).returning();
     if (!cls) { res.status(404).json({ error: "Not found" }); return; }
-    res.json(cls);
+    res.json(mapClass(cls));
   } catch (err) {
     req.log.error(err);
     res.status(500).json({ error: "Internal server error" });
